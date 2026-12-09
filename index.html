@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>একটা সাধারণ ওয়েবসাইট</title>
+<style>
+:root{--ink:#14213d;--teal:#0b8f7a;--pink:#ff4f8b;--gold:#ffb81c;--paper:#fffaf0;--red:#e0243d;--mh:clamp(46px,10vmin,88px);
+ --bn:"Hind Siliguri","Noto Sans Bengali","Kalpurush","Siyam Rupali","Nirmala UI","Shonar Bangla","Bangla Sangam MN",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--paper);font-family:var(--bn);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#app{position:fixed;inset:0;height:100vh;height:100dvh;width:100%;overflow:hidden;color:var(--fg,#14213d);background-color:var(--bg,#ffb81c);background-image:var(--pat,none);background-size:26px 26px;transition:background-color .6s,color .6s}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,2.4dvh,22px);
+ padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(max(16px,env(safe-area-inset-bottom)) + var(--mh)) max(16px,env(safe-area-inset-left));
+ overflow-x:hidden;overflow-y:auto;text-align:center;opacity:0;transform:translateY(22px) scale(.98);transition:opacity .5s ease,transform .5s ease}
+.view.on{opacity:1;transform:none}.view.out{opacity:0;transform:translateY(-16px) scale(.98)}.view.slow{transition-duration:1.3s}
+h1,h2{font-weight:800;line-height:1.45;max-width:20em;overflow-wrap:anywhere}
+h1{font-size:clamp(23px,min(6vw,7.5dvh),58px)}h2{font-size:clamp(21px,min(5vw,6dvh),46px)}
+.sub,.say{font-size:clamp(17px,min(3.8vw,4.6dvh),28px);line-height:1.5;max-width:26em;font-weight:600;overflow-wrap:anywhere}
+.say{min-height:3em;display:flex;align-items:center;justify-content:center}
+.btn{font:700 clamp(17px,4.2vw,25px)/1.35 var(--bn);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:.55em 1.3em;min-height:48px;cursor:pointer;touch-action:manipulation;box-shadow:0 6px 0 var(--ink);transition:transform .12s,box-shadow .12s;max-width:100%}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--ink)}
+.btn:active,.btn.picked{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:4px solid var(--pink);outline-offset:4px}
+.btn:disabled{cursor:default;opacity:.55}.btn.picked{opacity:1;background:var(--gold)}
+.fade{animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.w{display:inline-block;opacity:0;animation:rise .5s ease forwards;margin:0 .1em}
+.shake{animation:shk .5s}
+@keyframes shk{20%{transform:translateX(-9px) rotate(-1deg)}40%{transform:translateX(8px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.card{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;box-shadow:7px 7px 0 var(--ink);padding:clamp(16px,3.6vw,30px);width:min(100%,640px)}
+/* characters */
+.ch{display:block;transform-origin:50% 100%}
+#mascot{position:fixed;z-index:20;pointer-events:none;width:var(--mh);right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));transition:opacity .4s;animation:idle 3s ease-in-out infinite}
+body.nom #mascot{opacity:0}
+@keyframes idle{50%{transform:translateY(-5px) rotate(3deg)}}
+#mascot.pop{animation:mpop .5s,idle 3s ease-in-out .5s infinite}.pop{animation:mpop .5s}@keyframes mpop{40%{transform:scale(1.2) rotate(-6deg)}}
+.ch .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.ch .pu{transition:transform .25s}
+.ch .m,.ch .sweat,.ch .hat{display:none}
+.ch[data-mood=smile] .m1,.ch[data-mood=shock] .m2,.ch[data-mood=laugh] .m3,.ch[data-mood=sweat] .m4{display:block}
+.ch[data-mood=sweat] .sweat{display:block;animation:drip 1s infinite}
+@keyframes drip{from{transform:translateY(-4px);opacity:1}to{transform:translateY(10px);opacity:0}}
+.peek{position:fixed;right:0;bottom:36%;width:clamp(46px,10vmin,80px);z-index:15;pointer-events:none;transform:translateX(105%) rotate(-12deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.peek.in{transform:translateX(16%) rotate(-12deg)}
+.big-ill{height:clamp(100px,28dvh,230px);width:auto;max-width:90%;display:block}
+.duo{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,3vw,28px);max-width:100%}
+.duo .ch,.duo svg{height:clamp(90px,24dvh,200px);width:auto;max-width:44vw}
+/* arena + movers */
+.arena{position:relative;flex:1;min-height:200px;width:100%;max-width:760px}
+.mv{position:absolute;max-width:min(78%,420px);transition:left 1s cubic-bezier(.5,0,.3,1),top 1s cubic-bezier(.5,0,.3,1),transform .12s,box-shadow .12s,opacity .6s}
+.mv.fast{transition-duration:.28s,.28s,.12s,.12s,.6s;transition-timing-function:cubic-bezier(.3,1.5,.5,1)}
+.mv.born{animation:born .45s cubic-bezier(.3,1.8,.5,1)}@keyframes born{from{transform:scale(0)}}
+.bigbtn{font-size:clamp(21px,min(6vw,6dvh),46px);background:var(--gold);padding:.7em 1.1em;white-space:normal;text-align:center}
+.calm{animation:calm 1.2s ease-in-out infinite}@keyframes calm{50%{transform:scale(1.05)}}
+.msgbox{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2dvh}
+.conf{position:absolute;top:35%;left:50%;font-size:clamp(24px,6vw,42px);animation:cf 1.4s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+/* progress, windows */
+.bar{width:100%;height:22px;border:3px solid currentColor;border-radius:12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width 1s cubic-bezier(.5,0,.3,1)}
+.bar.bad i{background:var(--red)}
+.win{width:min(100%,620px);border:3px solid #f4f1e8;border-radius:12px;overflow:hidden;box-shadow:7px 7px 0 var(--pink)}
+.win .tb{background:#f4f1e8;color:var(--ink);padding:9px 14px;font-weight:700;text-align:left;font-size:clamp(14px,3.4vw,18px)}
+.win .bd{padding:clamp(16px,4.4vw,32px);display:flex;flex-direction:column;gap:14px;align-items:center}
+.win p{font-size:clamp(19px,min(4.6vw,5dvh),32px);font-weight:700;line-height:1.45;min-height:2.9em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+.spin{width:36px;height:36px;flex:none;border:5px solid rgba(128,128,128,.3);border-top-color:var(--gold);border-radius:50%;animation:sp .7s linear infinite}
+.spin.rev{animation-direction:reverse}.spin.re{animation:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.cnt{font-size:clamp(15px,3.6vw,20px)}.cnt b{color:var(--gold);font-variant-numeric:tabular-nums}
+.toast{background:var(--gold);color:var(--ink);border:3px solid #f4f1e8;border-radius:12px;padding:0 1em;max-height:0;overflow:hidden;opacity:0;font-weight:700;line-height:1.45;font-size:clamp(15px,3.6vw,19px);width:min(100%,620px);transition:max-height .5s,opacity .5s,padding .5s}
+.toast.on{max-height:120px;opacity:1;padding:.6em 1em}
+.glitch{animation:gl .35s steps(2) 3}@keyframes gl{33%{transform:translate(-6px,2px) skewX(3deg)}66%{transform:translate(5px,-3px) skewX(-3deg)}}
+/* investigation */
+.board{position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:min(100%,760px)}
+@media (min-width:720px){.board{grid-template-columns:repeat(4,1fr);gap:14px}}
+.ev{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:8px;font-weight:600;line-height:1.4;font-size:clamp(13px,3.2vw,17px);box-shadow:4px 4px 0 var(--ink);position:relative}
+.ev .e{font-size:clamp(24px,6vw,40px);display:block}
+.ev:nth-child(odd){transform:rotate(-2deg)}.ev:nth-child(even){transform:rotate(1.6deg)}
+.ev::after{content:"প্রমাণ!";position:absolute;right:-6px;top:-12px;background:var(--red);color:#fff;font-weight:800;padding:0 .45em;border:2px solid var(--ink);border-radius:6px;transform:scale(0) rotate(-14deg);transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.ev.hit::after{transform:scale(1) rotate(-10deg)}
+.lens{position:absolute;left:0;top:0;width:clamp(54px,12vw,84px);height:auto;pointer-events:none;transition:transform 1s cubic-bezier(.6,0,.3,1);z-index:6}
+.report{list-style:none;display:flex;flex-direction:column;gap:5px;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:10px 14px;width:min(100%,600px);text-align:left;font-weight:600;font-size:clamp(14px,min(3.6vw,3.8dvh),20px);line-height:1.4}
+.report li{opacity:0}.report li.on{animation:rise .4s ease forwards}
+.stamp{display:inline-block;font-size:clamp(22px,6vw,48px);font-weight:800;color:var(--red);border:4px solid var(--red);border-radius:10px;padding:0 .4em;background:rgba(255,255,255,.88);transform:scale(0) rotate(-10deg);transition:transform .45s cubic-bezier(.3,1.8,.5,1)}
+.stamp.on{transform:scale(1) rotate(-10deg)}
+/* potato, smoke, trophy, misc */
+.phat{transform:translateY(-70px);opacity:0;transition:transform .55s cubic-bezier(.3,1.6,.5,1),opacity .3s}.phat.on{transform:none;opacity:1}
+.smoke circle{animation:smk 2s ease-out infinite;opacity:0}.smoke circle:nth-child(2){animation-delay:.7s}.smoke circle:nth-child(3){animation-delay:1.3s}
+@keyframes smk{from{transform:translateY(0) scale(.4);opacity:.8}to{transform:translateY(-34px) scale(1.3);opacity:0}}
+.dts{display:flex;gap:10px}.dts i{width:16px;height:16px;border-radius:50%;background:currentColor;animation:dt 1s ease-in-out infinite}.dts i:nth-child(2){animation-delay:.2s}.dts i:nth-child(3){animation-delay:.4s}
+@keyframes dt{50%{transform:translateY(-12px);opacity:.4}}
+.cur{display:inline-block;width:.08em;height:1em;background:currentColor;margin-left:.1em;vertical-align:-.12em;animation:bl .7s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+.sign{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:.45em .8em;font-weight:700;line-height:1.4;max-width:min(80vw,300px);font-size:clamp(15px,3.8vw,20px);transition:transform .8s,opacity .8s;transform-origin:50% 100%}
+.sign.drop{transform:translateY(40px) rotate(24deg);opacity:0}
+.sh::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);transform:translateX(-120%);animation:shn 2.4s ease-in-out infinite}@keyframes shn{60%,100%{transform:translateX(120%)}}
+.ach{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;text-align:left;animation:slide .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes slide{from{transform:translateY(-60dvh)}}
+.ach .ic{font-size:clamp(34px,9vw,56px);flex:none}.ach small{font-size:clamp(14px,3.4vw,17px);font-weight:600;display:block}.ach b{font-size:clamp(19px,4.8vw,30px);line-height:1.4;display:block}
+.view.fin{background:transparent}
+.fin h2{font-size:clamp(30px,min(8vw,9dvh),64px)}
+.fin .s{font-size:clamp(19px,min(4.4vw,4.8dvh),32px);font-weight:500;line-height:1.55;max-width:22em}
+@media (max-height:460px){.view{gap:8px}.big-ill{height:clamp(70px,34dvh,140px)}.duo .ch,.duo svg{height:34dvh}.sub{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<template id="mtpl">
+<svg class="ch" viewBox="0 0 120 140" data-mood="smile" aria-hidden="true">
+ <path d="M60 22C58 10 70 2 86 6C84 18 72 24 60 22Z" fill="#2fa84f" stroke="#14213d" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M60 22C104 14 120 56 108 92C98 124 56 138 30 114C4 92 12 28 60 22Z" fill="#ffb81c" stroke="#14213d" stroke-width="4"/>
+ <path d="M26 56C28 40 40 30 52 28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>
+ <circle cx="34" cy="86" r="8" fill="#ff4f8b" opacity=".7"/><circle cx="90" cy="86" r="8" fill="#ff4f8b" opacity=".7"/>
+ <g class="eyes"><ellipse cx="44" cy="68" rx="11" ry="13" fill="#fff" stroke="#14213d" stroke-width="3"/><ellipse cx="78" cy="68" rx="11" ry="13" fill="#fff" stroke="#14213d" stroke-width="3"/>
+ <circle class="pu" cx="44" cy="70" r="5" fill="#14213d"/><circle class="pu" cx="78" cy="70" r="5" fill="#14213d"/></g>
+ <path class="m m1" d="M44 94Q62 112 80 94" stroke="#14213d" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <ellipse class="m m2" cx="62" cy="100" rx="9" ry="12" fill="#14213d"/>
+ <path class="m m3" d="M40 92Q62 128 84 92Z" fill="#14213d" stroke="#14213d" stroke-width="4" stroke-linejoin="round"/>
+ <path class="m m4" d="M46 104Q54 96 62 104T78 104" stroke="#14213d" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path class="sweat" d="M100 48q8 12 0 16q-8-4 0-16Z" fill="#4cc3ff" stroke="#14213d" stroke-width="2"/>
+</svg>
+</template>
+
+<script>
+"use strict";
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const mk = (c, t, tag = "div") => { const n = document.createElement(tag); n.className = c; if (t != null) n.textContent = t; return n; };
+const app = $("#app");
+const SEG = window.Intl && Intl.Segmenter ? new Intl.Segmenter("bn", { granularity: "grapheme" }) : null;
+const gr = s => SEG ? [...SEG.segment(s)].map(x => x.segment) : Array.from(s);
+
+/* ---------- Controller: one token, one timeline, listeners + timers cleaned per scene ---------- */
+const S = { tok: 0, view: null, timers: new Set(), ints: new Set(), cl: [] };
+const wait = (ms, t) => new Promise((res, rej) => { const h = setTimeout(() => { S.timers.delete(h); t === S.tok ? res() : rej("cancel"); }, ms); S.timers.add(h); });
+const every = (fn, ms) => { const i = setInterval(fn, ms); S.ints.add(i); };
+const on = (tgt, ev, fn, o) => { tgt.addEventListener(ev, fn, o); S.cl.push(() => tgt.removeEventListener(ev, fn, o)); };
+const chk = t => { if (t !== S.tok) throw "cancel"; };
+const clean = () => { S.cl.splice(0).forEach(f => f()); S.ints.forEach(clearInterval); S.ints.clear(); };
+const pick = (btns, t) => new Promise(res => {
+  const hs = btns.map((b, i) => { const h = () => {
+    if (btns.some(x => x.disabled)) return;
+    btns.forEach((x, j) => { x.disabled = true; x.removeEventListener("click", hs[j]); }); b.classList.add("picked"); res(i);
+  }; b.addEventListener("click", h); return h; });
+}).then(i => { chk(t); return i; });
+function words(box, text, delay = 0, step = 170) {
+  box.textContent = ""; const a = text.split(" ");
+  a.forEach((w, i) => { const s = mk("w", w, "span"); s.style.animationDelay = (delay + i * step) + "ms"; box.append(s); });
+  return delay + a.length * step + 500;
+}
+async function typeIn(box, text, t, ms = 90) { for (let i = 1; i <= gr(text).length; i++) { box.textContent = gr(text).slice(0, i).join(""); await wait(ms, t); } }
+async function typeOut(box, t, ms = 45) { const g = gr(box.textContent); for (let i = g.length - 1; i >= 0; i--) { box.textContent = g.slice(0, i).join(""); await wait(ms, t); } }
+const html = (box, h) => { box.innerHTML = h; return box; };
+
+/* ---------- Characters ---------- */
+const TPL = $("#mtpl").content.firstElementChild;
+function chr(m = "smile") { const c = TPL.cloneNode(true); c.dataset.mood = m; return c; }
+const M = chr(); M.id = "mascot"; document.body.append(M);
+const mood = (m, c = M) => { c.dataset.mood = m; c.classList.remove("pop"); void c.getBoundingClientRect(); c.classList.add("pop"); };
+const fine = matchMedia("(pointer:fine)").matches; let lastMove = 0;
+const look = (dx, dy) => document.querySelectorAll("#mascot .pu").forEach(p => p.style.transform = `translate(${dx * 4}px,${dy * 3}px)`);
+addEventListener("pointermove", e => {
+  if (!fine) return; lastMove = performance.now();
+  const r = M.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1; look(dx / d, dy / d);
+});
+setInterval(() => { if (performance.now() - lastMove > 2600) look(rnd(-1, 1), rnd(-.6, .6)); }, 1900); // suspicious glances / touch idle
+function peek() {
+  const c = chr("shock"); c.classList.add("peek"); document.body.append(c);
+  setTimeout(() => c.classList.add("in"), 60); setTimeout(() => c.classList.remove("in"), 1700); setTimeout(() => c.remove(), 2400);
+}
+const POT = `<svg class="big-ill" viewBox="0 0 220 190" aria-hidden="true"><path d="M30 120C20 70 80 42 130 50C190 58 210 100 195 140C180 180 90 185 55 165C38 155 33 138 30 120Z" fill="#b98a4e" stroke="#7a5428" stroke-width="5"/><g fill="#7a5428"><ellipse cx="82" cy="92" rx="6" ry="3.5"/><ellipse cx="140" cy="82" rx="5" ry="3"/><ellipse cx="160" cy="128" rx="6" ry="3.5"/><ellipse cx="96" cy="142" rx="5" ry="3"/></g><g fill="#14213d"><circle cx="100" cy="112" r="6"/><circle cx="138" cy="112" r="6"/></g><path d="M104 130q16 10 30 0" stroke="#14213d" stroke-width="4" fill="none" stroke-linecap="round"/><g class="phat" id="phat"><path d="M62 54Q110 -4 168 54Z" fill="#8a5a2b" stroke="#14213d" stroke-width="5" stroke-linejoin="round"/><rect x="54" y="50" width="122" height="12" rx="6" fill="#6b4220" stroke="#14213d" stroke-width="4"/></g></svg>`;
+
+/* ---------- Movers (buttons that must stay inside their arena on any screen) ---------- */
+const maxXY = (b, ar) => [Math.max(0, ar.clientWidth - b.offsetWidth), Math.max(0, ar.clientHeight - b.offsetHeight)];
+const put = (b, x, y) => { b.style.left = x + "px"; b.style.top = y + "px"; };
+const rpos = (b, ar) => { const [mx, my] = maxXY(b, ar); return [rnd(0, mx), rnd(0, my)]; };
+const center = (b, ar) => { const [mx, my] = maxXY(b, ar); put(b, mx / 2, my / 2); };
+const keepIn = (list, ar) => on(window, "resize", () => list().forEach(b => { const [mx, my] = maxXY(b, ar); put(b, Math.min(parseFloat(b.style.left) || 0, mx), Math.min(parseFloat(b.style.top) || 0, my)); }));
+
+/* ---------- Content ---------- */
+const QS = [
+ { q: "একটা মুরগি যদি ডিম পাড়ে, তাহলে ডিমটা কার?", a: ["মুরগির", "যে ভাজবে তার", "ডিমের নিজের"],
+   r: ["মুরগি এখন গর্বে পরেরবার আরও বড় ডিম পাড়বে।", "এই উত্তরের পর সিস্টেমের খিদে পেয়ে গেছে।", "ডিম এখন নিজের নামে বাড়ি কিনতে যাচ্ছে।"] },
+ { q: "তুমি কি নিশ্চিত যে তুমি নিশ্চিত?", a: ["হ্যাঁ, একদম", "না", "নিশ্চিত না, কিন্তু নিশ্চিত"],
+   r: ["সিস্টেম বলছে: ‘আমি তো নিজেই নিশ্চিত না!’", "না বললে তো আমরাও কনফিউজড!", "এটা শুনে ক্যালকুলেটর ঘুমিয়ে পড়েছে।"] },
+ { q: "একটা মাছ পানিতে থাকে। তাহলে পানি কোথায় থাকে?", a: ["পুকুরে", "মাছের ভেতরে", "জানি না, ভয় লাগছে"],
+   r: ["পুকুর বলছে: ‘আমাকে টানছ কেন?’", "মাছ এখন নিজেকে নিয়ে চিন্তায় আছে।", "ভয় পাওয়াটাই আজকের সবচেয়ে সৎ উত্তর।"] },
+ { q: "তুমি যদি ঘুমের মধ্যে স্বপ্ন দেখো, তাহলে স্বপ্নের মধ্যে ঘুমালে কী হবে?", a: ["দুইটা বালিশ লাগবে", "উঠে দেখব আমি কে", "কিছু হবে না, ঘুমাব"],
+   r: ["বালিশ নিয়ে এত চিন্তা! প্রশংসনীয়।", "আমরাও জানতে চাই তুই কে।", "স্বপ্নের ভেতরেও অলস! আমরা মুগ্ধ।"] },
+ { q: "একটা কলা যদি পিছলে পড়ে, তাহলে কলাকে কে উঠাবে?", a: ["কলার মা", "যে কলা খাবে", "আমি, আর কে!"],
+   r: ["কলার মা এখন রাস্তায় নেমে পড়েছে।", "কলা ভাবছে: ‘এ আবার কেমন উদ্ধার!’", "হিরো তুই! কলা তোর কাছে ঋণী।"] }
+];
+const MOODS = ["shock", "laugh", "sweat"];
+const EVID = [["📸", "রাত ৩টায় ফ্রিজের সামনে তোলা ছবি"], ["🥚", "ডিমের মালিক নিয়ে উদ্ভট উত্তর"], ["🍌", "কলার প্রতি অবহেলার সাক্ষী"], ["🧠", "ডাউনলোড না হওয়া কমন সেন্স"]];
+const FIND = ["অতিরিক্ত বলদামির প্রমাণ পাওয়া গেছে।", "যুক্তির কোনো অস্তিত্ব পাওয়া যায়নি।", "সন্দেহভাজন এখনো ওয়েবসাইট ব্যবহার করছে।", "এতক্ষণ ধরে এখানে থাকার কারণ জানা যায়নি।"];
+const PC = `<svg viewBox="0 0 200 170" aria-hidden="true"><rect x="12" y="10" width="176" height="108" rx="12" fill="#e9e4d6" stroke="#14213d" stroke-width="6"/><rect x="26" y="24" width="148" height="80" rx="6" fill="#14213d"/><path d="M110 24l-14 22 16 10-12 26 10 22" stroke="#fffaf0" stroke-width="3" fill="none"/><path d="M52 50l16 14M68 50L52 64M128 62l16 14M144 62l-16 14" stroke="#ff4f8b" stroke-width="5" stroke-linecap="round"/><path d="M84 136h32l10 22H74z" fill="#e9e4d6" stroke="#14213d" stroke-width="5" stroke-linejoin="round"/><rect x="56" y="156" width="88" height="10" rx="5" fill="#e9e4d6" stroke="#14213d" stroke-width="5"/><g class="smoke" fill="#cfcfcf" stroke="#14213d" stroke-width="2"><circle cx="150" cy="12" r="9"/><circle cx="160" cy="12" r="8"/><circle cx="144" cy="12" r="7"/></g></svg>`;
+const TROPHY = `<svg class="big-ill" viewBox="0 0 200 220" aria-hidden="true"><path d="M50 40C14 40 14 100 62 108M150 40c36 0 36 60-12 68" stroke="#14213d" stroke-width="8" fill="none"/><path d="M48 24h104c0 60-10 100-52 110-42-10-52-50-52-110Z" fill="#ffb81c" stroke="#14213d" stroke-width="7" stroke-linejoin="round"/><path d="M68 40c0 40 6 62 20 76" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/><rect x="88" y="132" width="24" height="34" fill="#e0a010" stroke="#14213d" stroke-width="6"/><rect x="60" y="164" width="80" height="34" rx="6" fill="#0b8f7a" stroke="#14213d" stroke-width="7"/><path d="M100 60l6 14 15 2-11 10 3 15-13-8-13 8 3-15-11-10 15-2z" fill="#fff6d0" stroke="#14213d" stroke-width="3"/></svg>`;
+
+/* ---------- Scenes ---------- */
+const SC = [
+ { th: ["#ffb81c", "#14213d", "radial-gradient(rgba(20,33,61,.13) 2px,transparent 2.5px)"],
+   html: `<h1>স্বাগতম! আপনার জন্য একটা গুরুত্বপূর্ণ ব্যবস্থা করা হয়েছে।</h1><p class="sub">শুরু করার আগে কয়েকটা ছোট্ট পরীক্ষা দিতে হবে।</p><button class="btn" id="go">শুরু করি</button>`,
+   async run(t, v) { mood("smile"); await pick([$("#go", v)], t); await wait(300, t); } },
+
+ { th: ["#0b8f7a", "#fff"], html: `<div id="ex" style="display:contents"></div>`,
+   async run(t, v) {
+     const box = $("#ex", v);
+     for (let i = 0; i < QS.length; i++) {
+       const q = QS[i], c = mk("card fade"), ans = mk(""); ans.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-top:14px";
+       const btns = q.a.map(x => { const b = mk("btn", x, "button"); ans.append(b); return b; });
+       const qn = mk("", `প্রশ্ন ${bn(i + 1)}/${bn(QS.length)}`); qn.style.cssText = "font-weight:600;font-size:clamp(14px,3.4vw,18px)";
+       const qt = mk("", q.q); qt.style.cssText = "font-weight:800;line-height:1.5;font-size:clamp(19px,min(4.6vw,4.6dvh),32px);margin-top:.3em";
+       c.append(qn, qt, ans); const bub = mk("say"); bub.style.cssText = "color:#fff;margin-top:10px";
+       box.replaceChildren(c, bub);
+       const k = await pick(btns, t); mood(MOODS[(i + k) % 3]);
+       bub.textContent = q.r[k]; bub.classList.add("fade"); if (i >= 2) c.classList.add("shake");
+       if (i === 2) setTimeout(peek, 900);
+       await wait(2400, t);
+     }
+     const e = mk("h1"); e.style.color = "#fff"; box.replaceChildren(e);
+     mood("smile"); words(e, "পরীক্ষা শেষ।", 0, 220); await wait(2300, t);
+     const f = mk("h2"); f.style.color = "#fff"; box.replaceChildren(f); mood("sweat");
+     await wait(words(f, "দুঃখিত! তোমার বুদ্ধির সাথে আমাদের সিস্টেমের যোগাযোগ স্থাপন করা সম্ভব হয়নি।", 0, 240) + 1300, t);
+   } },
+
+ { th: ["#ff4f8b", "#14213d"], html: `<p class="say" id="say"></p><div class="arena" id="ar"><button class="btn mv" id="b0">আমাকে চাপ দাও</button></div>`,
+   async run(t, v) {
+     const ar = $("#ar", v), say = $("#say", v), b0 = $("#b0", v), all = [b0];
+     center(b0, ar); keepIn(() => all, ar);
+     await new Promise(res => b0.addEventListener("click", res, { once: true })); chk(t);
+     mood("shock"); b0.classList.add("pop");
+     for (let i = 0; i < 7; i++) { const c = b0.cloneNode(true); c.removeAttribute("id"); c.classList.add("born"); ar.append(c); put(c, parseFloat(b0.style.left), parseFloat(b0.style.top)); all.push(c); await wait(110, t); }
+     every(() => all.forEach(b => { const [x, y] = rpos(b, ar); put(b, x, y); }), 1100);
+     all.forEach(b => b.addEventListener("click", () => { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }));
+     await wait(5200, t); mood("laugh");
+     say.textContent = "একটা চাপ দিতে বলছিলাম, পুরো পরিবার নিয়ে আসতে বলিনি!"; say.classList.add("fade");
+     await wait(2800, t);
+     S.ints.forEach(clearInterval); S.ints.clear();
+     all.forEach(b => { const [mx, my] = maxXY(b, ar); put(b, mx / 2, my / 2); b.style.opacity = 0; b.style.pointerEvents = "none"; });
+     await wait(1500, t);
+   } },
+
+ { th: ["#fffaf0", "#14213d"], html: `<div class="card" style="text-align:center"><div class="spin" id="sp" style="margin:0 auto 12px"></div><h2>ওয়েবসাইটের বুদ্ধি আপডেট হচ্ছে...</h2><div class="bar" style="margin:14px 0 6px"><i></i></div><p class="say" id="pc" style="min-height:2.6em">০%</p></div>`,
+   async run(t, v) {
+     const f = $(".bar i", v), pc = $("#pc", v); mood("smile"); f.style.transition = "width .5s";
+     for (const p of [4, 11, 19, 30, 47, 63, 78, 91, 100]) { f.style.width = p + "%"; pc.textContent = bn(p) + "%"; await wait(520, t); }
+     await wait(500, t); $("#sp", v).style.display = "none"; mood("laugh");
+     pc.textContent = "নতুন আপডেট পাওয়া যায়নি। আগের মতোই বোকা আছে।"; pc.classList.add("fade"); await wait(3000, t);
+   } },
+
+ { th: ["#14213d", "#f4f1e8"], html: `<div class="toast" id="ts">⚠️ সতর্কতা: কমন সেন্স এই ডিভাইসের সাথে মানাচ্ছে না।</div><div class="win" id="win"><div class="tb">সিস্টেম মনিটর — কিছু একটা গড়বড় আছে</div><div class="bd"><p id="m4"></p><div class="bar" id="bar"><i></i></div><div class="spin" id="sp"></div><div class="cnt">অকারণে বাড়তে থাকা সংখ্যা: <b id="cnt">০</b></div></div></div>`,
+   async run(t, v) {
+     const m = $("#m4", v), bar = $("#bar", v), f = bar.firstElementChild, sp = $("#sp", v), win = $("#win", v), ts = $("#ts", v);
+     mood("sweat"); f.style.transition = "none"; f.style.width = "0"; let n = 0;
+     every(() => { n += Math.floor(rnd(1, 14)); $("#cnt", v).textContent = bn(n); }, 90);
+     every(() => sp.classList.toggle("rev"), 1300);                // the spinner gets confused
+     const gl = () => { win.classList.remove("glitch"); void win.offsetWidth; win.classList.add("glitch"); };
+     for (const [p, ms] of [[88, 1500], [94, 1100], [99, 800]]) {
+       m.textContent = "কমন সেন্স ডাউনলোড হচ্ছে..."; f.style.transition = `width ${ms}ms cubic-bezier(.5,0,.3,1)`; f.style.width = p + "%";
+       await wait(ms * .55, t); m.textContent = "অনুগ্রহ করে অপেক্ষা করো..."; await wait(ms * .45 + 350, t);
+       f.style.transition = "none"; f.style.width = "0"; sp.classList.add("re"); void sp.offsetWidth; sp.classList.remove("re"); gl(); await wait(600, t);
+     }
+     bar.classList.add("bad"); f.style.transition = "none"; f.style.width = "100%"; m.textContent = "ডাউনলোড ব্যর্থ!"; gl(); ts.classList.add("on"); await wait(1900, t);
+     m.textContent = "সমস্যাটা তোমার দিকেই মনে হচ্ছে।"; mood("laugh"); await wait(2400, t);
+     m.textContent = "সিস্টেম তোমাকে বুঝতে পারছে না।"; mood("shock"); gl(); await wait(2600, t);
+   } },
+
+ { th: ["#0b8f7a", "#fff"], html: `<div class="dts"><i></i><i></i><i></i></div><h2 id="ct">কিছু একটা হচ্ছে...</h2>`,
+   async run(t, v) {
+     mood("smile"); await wait(3800, t); const d = $(".dts", v); d.style.opacity = 0; d.style.transition = "opacity .4s"; mood("laugh");
+     $("#ct", v).textContent = "আসলে কিছুই হচ্ছে না।"; $("#ct", v).classList.add("fade"); await wait(2800, t);
+   } },
+
+ { th: ["#ff4f8b", "#14213d"], html: `<h2>একটু তদন্ত করা দরকার।</h2><div class="board" id="bd">${EVID.map(e => `<div class="ev"><span class="e">${e[0]}</span>${e[1]}</div>`).join("")}<svg class="lens" id="lens" viewBox="0 0 84 84"><circle cx="34" cy="34" r="26" fill="rgba(255,255,255,.35)" stroke="#14213d" stroke-width="7"/><path d="M54 54L78 78" stroke="#14213d" stroke-width="10" stroke-linecap="round"/></svg></div><ul class="report" id="rp">${FIND.map(f => `<li>${f}</li>`).join("")}</ul><div><span class="stamp" id="st">সন্দেহভাজন</span></div><h2 id="vd" style="visibility:hidden">তদন্ত শেষ। সন্দেহ আরও বেড়ে গেল।</h2>`,
+   async run(t, v) {
+     mood("smile"); setTimeout(peek, 1200);
+     const ev = [...v.querySelectorAll(".ev")], li = [...v.querySelectorAll("#rp li")], lens = $("#lens", v), st = $("#st", v), vd = $("#vd", v);
+     lens.style.transition = "none"; lens.style.transform = "translate(-110px,10px)"; await wait(700, t); lens.style.transition = "";
+     for (let i = 0; i < ev.length; i++) {
+       const c = ev[i]; lens.style.transform = `translate(${c.offsetLeft + c.offsetWidth * .25}px,${c.offsetTop + c.offsetHeight * .2}px)`;
+       await wait(1150, t); c.classList.add("hit"); li[i].classList.add("on"); await wait(800, t);
+     }
+     lens.style.transform = "translate(120vw,0)"; mood("sweat"); await wait(600, t);
+     st.classList.add("on"); v.classList.add("shake"); await wait(600, t); v.classList.remove("shake");
+     vd.style.visibility = "visible"; vd.classList.add("fade"); mood("laugh"); await wait(3000, t);
+   } },
+
+ { th: ["#e0243d", "#fff"], html: `<svg class="big-ill" viewBox="0 0 120 110" aria-hidden="true"><path d="M60 8L112 100H8Z" fill="#ffb81c" stroke="#14213d" stroke-width="7" stroke-linejoin="round"/><path d="M60 40v28" stroke="#14213d" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="84" r="6" fill="#14213d"/></svg><h2>ত্রুটি নম্বর: ১০১</h2><p class="say" id="er" style="visibility:hidden">সমস্যা: ব্যবহারকারী অতিরিক্ত কৌতূহলী।</p>`,
+   async run(t, v) { mood("shock"); $("svg", v).animate([{ transform: "rotate(-8deg)" }, { transform: "rotate(8deg)" }], { duration: 260, iterations: 10, direction: "alternate" }); await wait(1800, t); const e = $("#er", v); e.style.visibility = "visible"; e.classList.add("fade"); mood("laugh"); await wait(3200, t); } },
+
+ { th: ["#0a6b5c", "#fff", "radial-gradient(rgba(255,255,255,.08) 2px,transparent 2.5px)"], nom: 1, html: `<div id="pw" style="min-height:clamp(110px,30dvh,240px);display:flex;align-items:flex-end">${POT}</div><h2 id="pt" style="min-height:3em;display:flex;align-items:center"></h2>`,
+   async run(t, v) {
+     const pw = $("#pw", v), pt = $("#pt", v), p = pw.firstElementChild, hat = $("#phat", v);
+     const a = p.animate([{ transform: "translateY(-80dvh) rotate(-540deg) scale(.3)", opacity: 0 }, { transform: "translateY(0) rotate(12deg) scale(1.15)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }], { duration: 1300, easing: "cubic-bezier(.3,.9,.4,1)", fill: "forwards" });
+     await wait(1400, t); v.classList.add("shake"); await wait(500, t); v.classList.remove("shake");
+     pt.textContent = "একটু দাঁড়াও... একটা জরুরি বিষয় আছে।"; pt.classList.add("fade"); await wait(2800, t);
+     pt.classList.remove("fade"); void pt.offsetWidth; pt.textContent = "আলুর পরিচয় এখনো নিশ্চিত করা যায়নি।"; pt.classList.add("fade"); await wait(1600, t);
+     hat.classList.add("on"); await wait(1900, t);
+     pt.classList.remove("fade"); void pt.offsetWidth; pt.textContent = "তদন্তে জানা গেছে, এটা আসলে একটা আলু।"; pt.classList.add("fade"); await wait(2600, t);
+     const x = p.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(10px) scale(1.2,.8)", offset: .2 }, { transform: "translateY(-90dvh) rotate(1080deg) scale(.05)", opacity: 0 }], { duration: 1500, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" });
+     await wait(1700, t);
+   } },
+
+ { th: ["#ffb81c", "#14213d"], html: `<div class="card ach sh"><span class="ic">🏅</span><div><small>অর্জন আনলক হয়েছে!</small><b>অকারণে সময় নষ্ট করার বিশেষজ্ঞ</b></div></div>`,
+   async run(t) { mood("laugh"); await wait(3600, t); } },
+
+ { th: ["#9fd8f2", "#14213d"], nom: 1, html: `<div class="duo"><div id="who"></div>${PC}</div><p class="say" id="hs"></p><div id="hb" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div>`,
+   async run(t, v) {
+     const who = chr("sweat"); $("#who", v).append(who); const hs = $("#hs", v), hb = $("#hb", v);
+     await wait(600, t); hs.textContent = "একটু সাহায্য করবি?"; hs.classList.add("fade");
+     const b = ["অবশ্যই", "না, আমার কাজ আছে"].map(x => { const e = mk("btn", x, "button"); hb.append(e); return e; });
+     const k = await pick(b, t); hs.classList.remove("fade"); void hs.offsetWidth;
+     hs.textContent = k === 0 ? "বাহ! অবশেষে একজন ভালো মানুষ পাওয়া গেল।" : "ঠিক আছে... আমিও তোকে সাহায্য করতাম না।"; mood(k === 0 ? "laugh" : "sweat", who); hs.classList.add("fade");
+     await wait(2800, t); hb.style.visibility = "hidden";
+     who.style.transform = "scaleX(-1)"; await wait(500, t);
+     const w = $("#who", v); w.animate([{ transform: "translate(0,0)" }, { transform: "translate(-6vw,-6px)" }, { transform: "translate(-12vw,0)" }, { transform: "translate(-18vw,-6px)" }, { transform: "translate(-120vw,0)" }], { duration: 3000, easing: "ease-in", fill: "forwards" });
+     await wait(3400, t);
+   } },
+
+ { th: ["#14213d", "#f4f1e8"], html: `<h1 id="dt" style="min-height:2.9em;display:flex;align-items:center"></h1>`,
+   async run(t, v) {
+     const h = $("#dt", v); mood("smile"); await wait(500, t);
+     await typeIn(h, "তোমাকে একটা কথা বলব...", t, 85); await wait(900, t); mood("sweat");
+     await typeOut(h, t, 35); await wait(700, t); mood("laugh"); await typeIn(h, "থাক, পরে বলব।", t, 110); await wait(2000, t);
+   } },
+
+ { th: ["#fffaf0", "#14213d", "radial-gradient(rgba(255,79,139,.25) 3px,transparent 3.5px)"],
+   html: `<p class="say" id="tn"></p><div class="arena" id="ar"><button class="btn mv bigbtn" id="bg">এখানে চাপ দিয়ে চমক দেখ!</button></div>`,
+   async run(t, v) {
+     const ar = $("#ar", v), tn = $("#tn", v), big = $("#bg", v); mood("smile"); center(big, ar); keepIn(() => [big], ar);
+     const T = ["ইশ, একটুর জন্য!", "আরেকটু ডানে... নাহ, বামে!", "ঠিক আছে ঠিক আছে, আর পালাব না।"]; let n = 0, last = 0;
+     const dodge = () => {
+       const now = performance.now(); if (n >= 3 || now - last < 300) return; last = now; big.classList.add("fast");
+       const [x, y] = rpos(big, ar); put(big, x, y); tn.textContent = T[n]; tn.classList.remove("fade"); void tn.offsetWidth; tn.classList.add("fade"); mood(n % 2 ? "laugh" : "shock"); n++;
+       if (n === 3) { big.classList.add("calm"); mood("sweat"); setTimeout(() => center(big, ar), 450); }
+     };
+     ["pointerenter", "pointerdown", "focus"].forEach(e => on(big, e, dodge));
+     await new Promise(res => on(big, "click", () => { if (n >= 3) res(); else dodge(); })); chk(t);
+     big.disabled = true; tn.textContent = "";
+     const bx = mk("msgbox"), a = mk("h1", "আচ্ছা আচ্ছা! জিতে গেছিস। এবার খুশি?"); bx.append(a); ar.replaceChildren(bx); mood("laugh");
+     ["🎉", "🥳", "🎊", "✨", "🎈", "🥭"].forEach((e, i) => { const c = mk("conf", e); c.style.setProperty("--x", rnd(-40, 40) + "vw"); c.style.setProperty("--y", rnd(-20, 30) + "dvh"); c.style.setProperty("--r", rnd(-200, 200) + "deg"); c.style.animationDelay = i * 60 + "ms"; bx.append(c); });
+     await wait(2400, t);
+     const b = mk("h1", "কিন্তু চমকটা কোথায় গেল?"); bx.replaceChildren(b); b.classList.add("fade"); mood("sweat"); await wait(2800, t);
+   } },
+
+ { th: ["#ffb81c", "#14213d"], nom: 1, html: `<div id="rb" style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="sign" id="sg">আমাকে দিয়ে আর কত কাজ করাবি?</div></div>`,
+   async run(t, v) {
+     const rb = $("#rb", v), sg = $("#sg", v), c = chr("sweat"); c.style.cssText = "height:clamp(100px,26dvh,200px);width:auto"; rb.append(c);
+     c.animate([{ transform: "translateY(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 600, fill: "forwards", easing: "ease-out" });
+     await wait(2900, t); sg.classList.add("drop"); await wait(700, t);
+     c.style.transform = "scaleX(-1)"; mood("shock", c); await wait(600, t);
+     c.animate([{ transform: "scaleX(-1) translate(0,0)" }, { transform: "scaleX(-1) translate(8vw,-8px)" }, { transform: "scaleX(-1) translate(16vw,0)" }, { transform: "scaleX(-1) translate(24vw,-8px)" }, { transform: "scaleX(-1) translate(130vw,0)" }], { duration: 3000, easing: "ease-in", fill: "forwards" });
+     await wait(3300, t);
+   } },
+
+ { th: ["#0b8f7a", "#fff"], html: `<h2>তোমার ধৈর্য পরীক্ষা করা হচ্ছে...</h2><div class="card" style="color:var(--ink)"><div class="bar"><i id="pf"></i></div><p class="say" id="ps" style="margin-top:12px"></p></div>`,
+   async run(t, v) {
+     const f = $("#pf", v), s = $("#ps", v); mood("smile"); await wait(500, t);
+     f.style.transition = "width 4.2s cubic-bezier(.3,.6,.4,1)"; f.style.width = "99%"; s.textContent = "৯৯%";
+     await wait(4600, t); mood("sweat"); s.textContent = "আর মাত্র একটু বাকি..."; s.classList.add("fade"); await wait(3200, t);
+     mood("shock"); s.classList.remove("fade"); void s.offsetWidth; s.textContent = "না, আর পারলাম না।"; s.classList.add("fade"); await wait(1400, t);
+     f.style.transition = "width .7s ease-in"; f.style.width = "0"; await wait(2400, t);
+   } },
+
+ { th: ["#14213d", "#fffaf0"], nom: 1, html: `${TROPHY}<h2>বিশ্বের প্রথম ব্যক্তি যে এতক্ষণ ধরে এই ওয়েবসাইট সহ্য করেছে!</h2>`,
+   async run(t, v) { $("svg", v).animate([{ transform: "scale(0) rotate(-30deg)" }, { transform: "scale(1.15) rotate(6deg)", offset: .7 }, { transform: "none" }], { duration: 900, easing: "ease-out" }); await wait(4600, t); } },
+
+ { th: ["#fffaf0", "#14213d"], nom: 1, final: 1, html: `<div id="fn" style="display:flex;flex-direction:column;align-items:center;gap:clamp(12px,3dvh,26px);width:100%"></div>`,
+   async run(t, v) {
+     await wait(1300, t); const fn = $("#fn", v), h = mk("h2"), a = mk("p s"), b = mk("p s"), btn = mk("btn", "আবার শুরু করি", "button");
+     btn.style.cssText = "margin-top:2dvh;opacity:0;visibility:hidden"; fn.append(h, a, b, btn);
+     await wait(words(h, "অভিনন্দন!", 0, 300) + 500, t);
+     await wait(words(a, "তুমি সফলভাবে এই ওয়েবসাইটের সবচেয়ে বেশি সময় নষ্ট করেছো!", 0, 200) + 700, t);
+     await wait(words(b, "এতক্ষণ যা দেখলে, সবই মজা ছিল। সিরিয়াস নিও না! 😂", 0, 200) + 500, t);
+     btn.style.visibility = "visible"; btn.classList.add("fade"); btn.style.opacity = ""; btn.addEventListener("click", start, { once: true });
+   } }
+];
+
+async function go(i) {
+  const t = S.tok, old = S.view, sc = SC[i], slow = !!sc.final;
+  clean();
+  if (old) { old.classList.add("out"); if (slow) old.classList.add("slow"); setTimeout(() => old.remove(), slow ? 1500 : 560); }
+  await wait(slow ? 1600 : 560, t);
+  app.style.setProperty("--bg", sc.th[0]); app.style.setProperty("--fg", sc.th[1]); app.style.setProperty("--pat", sc.th[2] || "none");
+  document.body.classList.toggle("nom", !!sc.nom);
+  const v = mk(sc.final ? "view fin" : "view"); v.innerHTML = sc.html; app.append(v); S.view = v;
+  requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add("on")));
+  await wait(450, t); await sc.run(t, v);
+  if (i + 1 < SC.length) await go(i + 1);
+}
+function start() {
+  S.tok++; S.timers.forEach(clearTimeout); S.timers.clear(); clean(); S.view = null;
+  app.querySelectorAll(".view").forEach(n => n.remove()); document.querySelectorAll(".peek").forEach(n => n.remove());
+  M.dataset.mood = "smile";
+  go(0).catch(e => { if (e !== "cancel") console.error(e); });
+}
+start();
+})();
+</script>
+</body>
+</html>
